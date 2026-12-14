@@ -555,9 +555,9 @@ function topRows(){
 
 /* ---------- glue ---------- */
 function setMeta(view,fname,meta){
-  $(view+' .meta').innerHTML=[`<span>File: <b>${esc(fname)}</b></span>`,...meta.map(m=>`<span>${esc(m)}</span>`)].join('');
   const kind=view==='#v-gmv'?'gmv':'top';
   const range=(meta.find(m=>/date range/i.test(m))||'').replace(/^date range:\s*/i,'');
+  $(view+' .meta').innerHTML=`<span>File: <b>${esc(fname)}</b></span>`+(range?`<span>Date Range: <b>${esc(range)}</b></span>`:'');
   const s=$('#stat-'+kind);s.textContent='Loaded'+(range?' · '+range:'');s.classList.add('on');
   $('[data-open='+kind+']').hidden=false;
   $('[data-nav='+kind+']').classList.add('on');
