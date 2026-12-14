@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armani TH &amp; ID GMV breakdown</title>
+<meta name="claude:search" content="A small web app for TikTok Shop Excel exports of Armani Beauty Thailand and Indonesia. A home page lets you pick a tool: a GMV breakdown that charts non-affiliate vs creator and LIVE vs video vs product card GMV with checkpoints, or a top 10 products ranking per country with GMV, items sold and channel mix bars. Drop an Excel file in and it renders charts and tables, like a sales dashboard or report generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1412);--ink:light-dark(#141a18,#ecf1ef);--mute:light-dark(#5c6662,#9aa5a1);
+  --line:light-dark(#e3e7e5,#26302d);--card:light-dark(#ffffff,#141c19);--soft:light-dark(#f3f6f4,#17201d);
+  --hero:light-dark(#00463c,#062a24);--one:light-dark(#00463c,#c9e89a);--lime:#e6f5c8;--coral:#ff6f59;
+  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+  --ok:light-dark(#0a7d2c,#6fd68a);--okbg:light-dark(#e7f5ea,#12301c);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fdecec,#3a1616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.1}
+a{color:inherit}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+@media(min-width:700px){.w{padding:0 24px}}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+
+/* app bar */
+.appbar{background:var(--hero);color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}
+@media(min-width:900px){.appbar{position:sticky;top:0;z-index:5}}
+.ab{display:flex;align-items:center;gap:8px 24px;min-height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;min-height:44px}
+.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--lime);color:var(--hero)}
+.logo svg{width:20px;height:20px;fill:currentColor}
+.brand b{display:block;font:700 16px/1.1 "Inter Tight",sans-serif}
+.brand small{display:block;font-size:12px;color:var(--lime)}
+.nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:9px;color:rgba(255,255,255,.78);text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap;flex:none}
+.nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav a[aria-current=page]{color:#fff;background:rgba(255,255,255,.14)}
+.nav a:focus-visible,.brand:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--lime);display:none}
+.nav a.on .dot{display:inline-block}
+@media(max-width:640px){.ab{padding-top:8px;padding-bottom:8px}.nav{margin-left:-10px;width:calc(100% + 10px)}.nav a{padding:0 10px;font-size:14px;gap:6px}}
+
+/* page header */
+header{background:var(--hero);color:#fff;padding:26px 0 28px}
+header h1{font-size:clamp(24px,3.4vw,36px);font-weight:700;max-width:28ch}
+header p{margin:8px 0 0;color:var(--lime);max-width:70ch;font-size:15px}
+.drop{position:relative;display:flex;align-items:center;gap:16px;margin-top:20px;border:1.5px dashed rgba(230,245,200,.5);border-radius:14px;padding:16px 18px;cursor:pointer;background:rgba(255,255,255,.05);transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:rgba(255,255,255,.1);border-color:var(--lime)}
+.drop:focus-within{outline:3px solid var(--lime);outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.di{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:rgba(230,245,200,.14);color:var(--lime)}
+.di svg{width:22px;height:22px}
+.dt{flex:1}
+.dt strong{display:block;font-size:16px}
+.dt span{display:block;color:var(--lime);font-size:14px}
+.btn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--lime);color:#0d2a24;font-weight:600;font-size:15px}
+.btn svg{width:18px;height:18px}
+@media(max-width:560px){.drop{flex-wrap:wrap}.drop .btn{width:100%;justify-content:center}}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px;color:var(--lime)}
+.meta b{color:#fff;font-weight:600}
+.err{display:none;margin-top:12px;background:var(--coral);color:#1a0905;border-radius:10px;padding:12px 16px;font-weight:500}
+
+/* home */
+.hero{padding:36px 0 38px}
+.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.05}
+.hero p{font-size:17px;margin-top:12px}
+.sec{padding:36px 0 8px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+.sec-head h2{font-size:24px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.tool{position:relative;display:flex;flex-direction:column;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.tool.over{border:2px dashed var(--s1);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.prev{background:var(--soft);padding:20px 22px;display:grid;gap:6px;align-content:center;min-height:92px}
+.mini{display:flex;gap:2px;height:14px}
+.mini i{border-radius:3px}
+.ranks{display:grid;gap:6px}
+.ranks i{display:block;height:8px;border-radius:3px;background:var(--one)}
+.tb{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
+.th{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ti{display:flex;align-items:center;gap:10px}
+.ti span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.ti svg{width:20px;height:20px}
+.ti h3{font-size:20px}
+.stat{font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.stat.on{background:var(--okbg);color:var(--ok)}
+.tb p{margin:12px 0 14px;color:var(--mute);font-size:15px}
+.spec{margin:0 0 18px;display:grid;gap:8px;font-size:14px}
+.spec div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}
+.spec dt{color:var(--mute)}
+.spec dd{margin:0}
+.need{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:14px}
+.need svg{width:22px;height:22px;flex:none;margin-top:1px}
+.need b{display:block;font-size:15px}
+.need span{display:block;font-size:13.5px;color:var(--mute)}
+.acts{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.up{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:11px;background:var(--hero);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+:root[data-theme=dark] .up{background:var(--lime);color:#0d2a24}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .up{background:var(--lime);color:#0d2a24}}
+.up:hover{filter:brightness(1.12)}
+.up:focus-within{outline:3px solid var(--s1);outline-offset:2px}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.up svg{width:18px;height:18px}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 14px;border-radius:11px;font-weight:600;text-decoration:none;color:var(--ink);border:1px solid var(--line)}
+.link:hover{border-color:var(--mute)}
+.link svg{width:18px;height:18px}
+@media(max-width:480px){.up,.link{width:100%;justify-content:center;padding:0 12px;font-size:14.5px;white-space:nowrap}}
+.drophint{display:none;position:absolute;inset:0;place-items:center;background:color-mix(in srgb,var(--card) 88%,transparent);font-weight:600;font-size:17px;color:var(--ink)}
+.tool.over .drophint{display:grid}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:14px;border:1px solid var(--line)}
+.step span{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--soft)}
+.step svg{width:20px;height:20px}
+.step b{display:block;font-size:16px;margin-bottom:2px}
+.step p{margin:0;color:var(--mute);font-size:14px}
+.privacy{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;padding:26px 0 44px}
+.privacy svg{width:18px;height:18px;flex:none}
+
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));column-gap:16px;border-bottom:1px solid var(--line)}
+.fig{padding:20px 4px 18px;border-bottom:1px solid var(--line)}
+@media(min-width:700px){.fig{padding:22px 20px;border-bottom:0;border-right:1px solid var(--line)}.fig:first-child{padding-left:0}.fig:last-child{border-right:0}}
+.fig .l{font-size:14px;color:var(--mute)}
+.fig{transition:opacity .2s}.fig.dim{opacity:.38}
+.fig .v{font:700 clamp(26px,3.6vw,38px)/1.1 "Inter Tight",sans-serif;margin-top:4px}
+.fig .n{font-size:14px;color:var(--mute);margin-top:4px}
+.fig .n b{color:var(--ink);font-weight:600}
+.fig .n+.n{margin-top:0}
+
+/* shared sections */
+section{padding:28px 0 6px}
+.tag{font-size:13px;color:var(--mute);font-weight:500}
+section h2{font-size:clamp(22px,2.8vw,30px);margin:2px 0 6px}
+.split{border-top:1px solid var(--line);padding:20px 0}
+.sh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
+.sh h3{font-size:18px}
+.check{font-size:13px;padding:5px 12px;border-radius:12px;font-weight:500}
+.check.ok{background:var(--okbg);color:var(--ok)}
+.check.bad{background:var(--badbg);color:var(--bad)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-bottom:12px}
+.lg i,.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.bars{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px 16px;align-items:center;margin-bottom:18px}
+.bl{text-align:right;font-weight:600;font-size:15px}
+.bl small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+@media(max-width:600px){.bars{grid-template-columns:minmax(0,1fr);gap:6px}.bl{text-align:left;margin-top:6px}.bl small{display:inline;margin-left:8px}}
+.bar{display:flex;gap:2px;height:38px}
+.seg{display:flex;align-items:center;justify-content:center;min-width:3px;color:#fff;font-size:13px;font-weight:600;text-shadow:0 0 3px rgba(0,0,0,.35);white-space:nowrap;overflow:hidden}
+.seg:first-child{border-radius:5px 0 0 5px}.seg:last-child{border-radius:0 5px 5px 0}.seg:only-child{border-radius:5px}
+.seg:hover{filter:brightness(1.1)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:500;color:var(--mute);font-size:13px}
+tr.t td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}}
+
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px 0 4px}
+.seg-ctl{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg-ctl button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;min-height:40px;color:var(--mute);transition:background .15s,color .15s}
+.seg-ctl button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg-ctl button[aria-pressed=true]{background:var(--hero);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.seg-ctl button[aria-pressed=true]::before{content:"";width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+:root[data-theme=dark] .seg-ctl button[aria-pressed=true]{background:var(--lime);color:#0d2a24}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg-ctl button[aria-pressed=true]{background:var(--lime);color:#0d2a24}}
+.seg-ctl.big button{min-height:46px;padding:0 20px;font-size:16px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--s1);outline-offset:2px}
+.tg{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.tg input{width:20px;height:20px;accent-color:var(--hero)}
+.tools-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* top products */
+.rank-head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:baseline;margin:10px 0 6px}
+.rank-head h2{font-size:clamp(22px,2.8vw,30px)}
+.plist{list-style:none;margin:0;padding:0}
+.p{display:grid;grid-template-columns:40px minmax(0,1fr) 110px 80px 64px;grid-template-areas:"r n g i s" "r b g i s";gap:4px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.p .r{grid-area:r;font:700 22px/1 "Inter Tight",sans-serif;color:var(--mute);align-self:start;padding-top:2px}
+.p:nth-child(-n+3) .r{color:var(--hero)}
+:root[data-theme=dark] .p:nth-child(-n+3) .r{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .p:nth-child(-n+3) .r{color:var(--lime)}}
+.p .n{grid-area:n;font-weight:500;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mute);margin:0 6px 2px 0;vertical-align:1px}
+.p .b{grid-area:b;display:flex;gap:2px;height:14px}
+.p .b i{display:block;min-width:2px}
+.p .b i:first-child{border-radius:4px 0 0 4px}.p .b i:last-child{border-radius:0 4px 4px 0}.p .b i:only-child{border-radius:4px}
+.p .g,.p .i,.p .s{text-align:right;font-variant-numeric:tabular-nums}
+.p .g{grid-area:g;font-weight:700;font-size:16px}
+.p .i{grid-area:i}.p .s{grid-area:s;color:var(--mute)}
+.p small{display:none;font-size:12px;color:var(--mute);font-weight:400}
+.phead{display:grid;grid-template-columns:40px minmax(0,1fr) 110px 80px 64px;gap:14px;font-size:13px;color:var(--mute);padding:10px 0 6px;border-bottom:2px solid var(--line)}
+.phead span:nth-child(n+3){text-align:right}
+.ptot{display:grid;grid-template-columns:minmax(0,1fr) 110px 80px 64px;gap:14px;align-items:center;padding:14px 0;border-top:2px solid var(--ink);font-weight:700;font-size:16px}
+.ptot .tl{padding-left:54px;font-family:"Inter Tight",sans-serif}
+.ptot span:not(.tl){text-align:right}
+.ptot small{display:none;font-weight:400;color:var(--mute);font-size:12px}
+@media(max-width:640px){.ptot{grid-template-columns:1fr 1fr 1fr;gap:4px 10px;font-size:15px}.ptot .tl{grid-column:1/-1;padding-left:0}.ptot span:not(.tl){text-align:left}.ptot small{display:inline}}
+@media(max-width:640px){
+  .phead{display:none}
+  .p{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"r n n" "r b b" "r g i";gap:6px 10px}
+  .p .r{font-size:19px}
+  .p .g{text-align:left}.p .s{display:none}
+  .p small{display:inline;margin-left:6px}
+}
+.p:hover{background:var(--soft)}
+.foot-note{font-size:13px;color:var(--mute);padding:14px 0 0}
+.mix{margin-top:22px;padding:18px;border-radius:14px;background:var(--soft)}
+.mix h3{font-size:17px;margin-bottom:10px}
+
+#tip{position:fixed;pointer-events:none;display:none;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-width:280px}
+#tip b{display:block}
+.empty{padding:46px 0;text-align:center;color:var(--mute)}
+footer{padding:22px 0 40px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="appbar" aria-label="Main"><div class="w ab">
+  <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg></span><span><b>GMV Reports</b><small>Armani Beauty TH &amp; ID</small></span></a>
+  <div class="nav">
+    <a href="#" data-nav="home">Home</a>
+    <a href="#gmv-breakdown" data-nav="gmv">GMV breakdown<i class="dot" title="File loaded"></i></a>
+    <a href="#top-products" data-nav="top">Top 10 products<i class="dot" title="File loaded"></i></a>
+  </div>
+</div></nav>
+<!-- HOME -->
+<div id="v-home" hidden>
+  <header class="hero">
+    <div class="w">
+      <h1>Armani Beauty TH &amp; ID reports</h1>
+      <p>Pick a report below and upload the TikTok Shop Excel file it asks for. The charts and numbers appear straight away.</p>
+    </div>
+  </header>
+  <main class="w">
+    <div class="err" role="alert" style="margin-top:20px"></div>
+    <div class="sec">
+      <div class="sec-head"><h2>Reports</h2></div>
+      <div class="tools">
+        <div class="tool" id="card-gmv">
+          <div class="prev" aria-hidden="true"><div class="mini"><i style="flex:61;background:var(--s1)"></i><i style="flex:39;background:var(--s2)"></i></div><div class="mini"><i style="flex:64;background:var(--s1)"></i><i style="flex:23;background:var(--s2)"></i><i style="flex:13;background:var(--s3)"></i></div></div>
+          <div class="tb">
+            <div class="th"><div class="ti"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><h3>GMV breakdown</h3></div><span class="stat" id="stat-gmv">No file loaded</span></div>
+            <p>Total GMV for Armani TH &amp; ID and how it splits by channel, combined and by country.</p>
+            <div class="need"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><div><b>Needs: Overview file</b><span>TikTok Shop export, Overview tab (.xlsx)</span></div></div>
+            <dl class="spec"><div><dt>Shows</dt><dd>Non-affiliate vs creator · LIVE, video and product card · checked totals</dd></div></dl>
+            <div class="acts">
+              <label class="up"><input type="file" accept=".xlsx,.xls,.csv"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Upload Overview file</label>
+              <a class="link" href="#gmv-breakdown" data-open="gmv" hidden>View report<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            </div>
+            <div class="drophint">Drop the Overview file here</div>
+          </div>
+        </div>
+        <div class="tool" id="card-top">
+          <div class="prev" aria-hidden="true"><div class="ranks"><i style="width:100%"></i><i style="width:80%"></i><i style="width:56%"></i><i style="width:38%"></i></div></div>
+          <div class="tb">
+            <div class="th"><div class="ti"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h11"/><path d="M4 18h6"/></svg></span><h3>Top 10 products</h3></div><span class="stat" id="stat-top">No file loaded</span></div>
+            <p>The best-selling products in each country, with GMV, items sold and where each sale came from.</p>
+            <div class="need"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><div><b>Needs: Product Performance file</b><span>TikTok Shop export, Product Performance (.xlsx)</span></div></div>
+            <dl class="spec"><div><dt>Shows</dt><dd>Top 10 per country · GMV · items sold · channel mix</dd></div></dl>
+            <div class="acts">
+              <label class="up"><input type="file" accept=".xlsx,.xls,.csv"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Upload Product Performance file</label>
+              <a class="link" href="#top-products" data-open="top" hidden>View report<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            </div>
+            <div class="drophint">Drop the Product Performance file here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><h2>How it works</h2></div>
+      <div class="steps">
+        <div class="step"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H4z"/><path d="M8 19h8M12 15v4"/></svg></span><div><b>Pick a report</b><p>Each card says which TikTok Shop file it needs.</p></div></div>
+        <div class="step"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span><div><b>Upload that file</b><p>Use the card's upload button, or drag the file onto the card.</p></div></div>
+        <div class="step"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span><div><b>Read and copy</b><p>Check the charts, then copy the numbers into Excel or your slides.</p></div></div>
+      </div>
+    </div>
+    <p class="privacy" id="lib-note"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Loading the Excel reader…</span></p>
+  </main>
+</div>
+
+<!-- GMV BREAKDOWN -->
+<div id="v-gmv" hidden>
+  <header>
+    <div class="w">
+      <h1>Armani TH &amp; ID: GMV breakdown</h1>
+      <p>Drop in the TikTok Shop <b>Overview</b> Excel export. Only the Armani Beauty Thailand and Armani Beauty Indonesia rows are used.</p>
+<label class="drop" id="drop-gmv">
+        <input type="file" accept=".xlsx,.xls,.csv">
+        <span class="di"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+        <span class="dt"><strong>Drop the Overview Excel file here</strong><span>.xlsx export · read in your browser, never uploaded</span></span>
+        <span class="btn">Choose file</span>
+      </label>
+      <div class="meta"></div>
+      <div class="err" role="alert"></div>
+    </div>
+  </header>
+  <main id="gmv-out"><div class="w empty">No file loaded yet.</div></main>
+  <footer><div class="w"></div></footer>
+</div>
+
+<!-- TOP PRODUCTS -->
+<div id="v-top" hidden>
+  <header>
+    <div class="w">
+      <h1>Armani TH &amp; ID: top 10 products</h1>
+      <p>Drop in the TikTok Shop <b>Product Performance</b> Excel export to rank each country's best sellers.</p>
+<label class="drop" id="drop-top">
+        <input type="file" accept=".xlsx,.xls,.csv">
+        <span class="di"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+        <span class="dt"><strong>Drop the Product Performance file here</strong><span>.xlsx export · read in your browser, never uploaded</span></span>
+        <span class="btn">Choose file</span>
+      </label>
+      <div class="meta"></div>
+      <div class="err" role="alert"></div>
+    </div>
+  </header>
+  <main id="top-out"><div class="w empty">No file loaded yet.</div></main>
+  <footer><div class="w">GMV is Seller GMV. Each bar is split into LIVE, video and product card GMV, which add up to the product's Seller GMV.</div></footer>
+</div>
+
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+/* ---------- shared ---------- */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const fmtK=n=>Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Math.abs(n)>=1e3?(n/1e3).toFixed(1)+'K':n.toFixed(0);
+const pct=x=>x.toFixed(1)+'%';
+const toNum=v=>{if(typeof v==='number')return v;if(v==null||v===''||v==='--')return 0;const n=Number(String(v).replace(/[,\s%]/g,''));return isNaN(n)?0:n};
+const COUNTRIES=[{country:'Thailand',short:'TH'},{country:'Indonesia',short:'ID'}];
+const CH=[{key:'live',label:'LIVE',c:'var(--s1)'},{key:'video',label:'Video',c:'var(--s2)'},{key:'card',label:'Product card',c:'var(--s3)'}];
+
+function shares(vals,dp=1){
+  const m=10**(dp+2),tot=vals.reduce((a,b)=>a+b,0);if(!tot)return vals.map(()=>0);
+  const raw=vals.map(v=>v/tot*m),fl=raw.map(Math.floor);let left=m-fl.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left-->0)fl[i]++});
+  return fl.map(f=>f/10**dp);
+}
+function sheetRows(wb,test){
+  for(const name of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+    const h=rows.findIndex(r=>r&&test(r.map(c=>c==null?'':String(c).trim())));
+    if(h>=0)return{name,rows,h,head:rows[h].map(c=>c==null?'':String(c).trim()),meta:rows.slice(0,h).map(r=>(r||[]).filter(c=>c!=null).join(' ')).filter(Boolean)};
+  }
+  return null;
+}
+function colIdx(head,cols,sheet){
+  const idx={},miss=[];
+  for(const[k,v]of Object.entries(cols)){idx[k]=head.indexOf(v);if(idx[k]<0)miss.push(v)}
+  if(miss.length)throw new Error(`Sheet "${sheet}" is missing these columns: ${miss.join(', ')}`);
+  return idx;
+}
+const isOverview=h=>h.includes('Country')&&h.includes('Brand/shop')&&h.includes('GMV');
+const isProducts=h=>h.includes('Product info')&&h.includes('Seller GMV');
+
+/* ---------- GMV breakdown (Overview) ---------- */
+const OCOL={country:'Country',brand:'Brand/shop',gmv:'GMV',nonAff:'Non-affiliate GMV',creator:'Creator-attributed GMV',live:'LIVE-attributed GMV',video:'Video-attributed GMV',card:'Product card-attributed GMV'};
+const ONUM=['gmv','nonAff','creator','live','video','card'];
+const SPLITS=[
+  {title:'Non-affiliate vs Creator',parts:[{key:'nonAff',label:'Non-affiliate GMV',c:'var(--s1)'},{key:'creator',label:'Creator-attributed GMV',c:'var(--s2)'}]},
+  {title:'LIVE vs Video vs Product card',parts:[{key:'live',label:'LIVE-attributed GMV',c:'var(--s1)'},{key:'video',label:'Video-attributed GMV',c:'var(--s2)'},{key:'card',label:'Product card-attributed GMV',c:'var(--s3)'}]},
+];
+const TOL=0.05;
+let gmvData=null;
+
+function parseOverview(wb){
+  const s=sheetRows(wb,isOverview);
+  if(!s)throw new Error('This file has no Overview header row (Country, Brand/shop, GMV, …). Is it the Overview tab export?');
+  const idx=colIdx(s.head,OCOL,s.name);
+  const recs=COUNTRIES.map(t=>{
+    const row=s.rows.slice(s.h+1).find(r=>r&&String(r[idx.country]||'').trim().toLowerCase()===t.country.toLowerCase()&&/armani/i.test(String(r[idx.brand]||'')));
+    if(!row)throw new Error(`Couldn't find an Armani row for ${t.country} in sheet "${s.name}".`);
+    const rec={...t,brand:String(row[idx.brand]).trim()};ONUM.forEach(k=>rec[k]=toNum(row[idx[k]]));return rec;
+  });
+  return{sheet:s.name,meta:s.meta,recs};
+}
+function check(e,sp){
+  const parts=sp.parts.map(p=>e[p.key]),sum=parts.reduce((a,b)=>a+b,0),diff=sum-e.gmv,sh=shares(parts);
+  const shSum=Math.round(sh.reduce((a,b)=>a+b,0)*10)/10;
+  return{parts,sum,diff,sh,shSum,ok:Math.abs(diff)<=TOL&&shSum===100};
+}
+function badge(rs){
+  const ok=rs.every(r=>r.ok),d=Math.max(...rs.map(r=>Math.abs(r.diff)));
+  const det=d<0.005?'exact match':`diff ${d.toFixed(2)}, rounding in source`;
+  return ok?`<span class="check ok">✓ Checkpoint passed: 100% and equals Total GMV (${det})</span>`
+           :`<span class="check bad">✗ Checkpoint failed: parts differ from Total GMV by ${fmt(d)}</span>`;
+}
+const legend=parts=>`<div class="lg">${parts.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.label)}</span>`).join('')}</div>`;
+function bar(label,e,sp,r){
+  const segs=sp.parts.map((p,i)=>{const w=r.sum?e[p.key]/r.sum*100:0;
+    return`<div class="seg" style="flex:${Math.max(e[p.key],0)} 1 0;background:${p.c}" data-t="${esc(label)}|${esc(p.label)}|${fmt(e[p.key])} · ${pct(r.sh[i])} of GMV">${w>=11?pct(r.sh[i]):''}</div>`}).join('');
+  return`<div class="bl">${esc(label)}<small class="num">${fmt(e.gmv)}</small></div><div class="bar">${segs}</div>`;
+}
+function gmvSlide1(c){
+  return`<section><div class="w"><h2>Total GMV: Armani TH &amp; ID combined</h2>
+  <p class="mute">Total GMV <b class="num">${fmt(c.gmv)}</b></p>
+  ${SPLITS.map(sp=>{const r=check(c,sp);return`<div class="split"><div class="sh"><h3>${sp.title}</h3>${badge([r])}</div>${legend(sp.parts)}
+    <div class="bars">${bar('TH + ID',c,sp,r)}</div>
+    <div class="scroll"><table><thead><tr><th>Metric</th><th>GMV</th><th>%</th></tr></thead><tbody>
+    ${sp.parts.map((p,i)=>`<tr><td><span class="sw" style="background:${p.c}"></span>${esc(p.label)}</td><td class="num">${fmt(r.parts[i])}</td><td class="num">${pct(r.sh[i])}</td></tr>`).join('')}
+    <tr class="t"><td>Total</td><td class="num">${fmt(r.sum)}</td><td class="num">${pct(r.shSum)}</td></tr></tbody></table></div></div>`}).join('')}
+  </div></section>`;
+}
+function gmvSlide2(recs){
+  return`<section><div class="w"><h2>Total GMV by country: Armani TH &amp; ID</h2>
+  <p class="mute">${recs.map(r=>`${esc(r.country)} <b class="num">${fmt(r.gmv)}</b>`).join(' · ')}</p>
+  ${SPLITS.map(sp=>{const rs=recs.map(e=>check(e,sp));return`<div class="split"><div class="sh"><h3>${sp.title}, by country</h3>${badge(rs)}</div>${legend(sp.parts)}
+    <div class="bars">${recs.map((e,i)=>bar(e.country,e,sp,rs[i])).join('')}</div>
+    <div class="scroll"><table><thead><tr><th>Metric</th>${recs.map(e=>`<th>${e.short} GMV</th><th>${e.short} %</th>`).join('')}</tr></thead><tbody>
+    ${sp.parts.map((p,pi)=>`<tr><td><span class="sw" style="background:${p.c}"></span>${esc(p.label)}</td>${rs.map(r=>`<td class="num">${fmt(r.parts[pi])}</td><td class="num">${pct(r.sh[pi])}</td>`).join('')}</tr>`).join('')}
+    <tr class="t"><td>Total</td>${rs.map(r=>`<td class="num">${fmt(r.sum)}</td><td class="num">${pct(r.shSum)}</td>`).join('')}</tr></tbody></table></div></div>`}).join('')}
+  </div></section>`;
+}
+function renderGmv(d,fname){
+  const c={country:'TH + ID',short:'TH+ID',brand:'Armani TH + ID'};
+  ONUM.forEach(k=>c[k]=d.recs.reduce((a,r)=>a+r[k],0));
+  gmvData={...d,c};
+  const gs=shares(d.recs.map(r=>r.gmv));
+  setMeta('#v-gmv',fname,d.meta);
+  $('#drop-gmv strong').textContent='Drop another Overview file to refresh';
+  $('#gmv-out').innerHTML=`
+  <div class="w"><div class="figs">
+    <div class="fig"><div class="l">Total GMV, TH + ID</div><div class="v num">${fmt(c.gmv)}</div><div class="n">${d.recs.map(r=>`${r.short} ${fmtK(r.gmv)}`).join(' + ')}</div></div>
+    ${d.recs.map((r,i)=>`<div class="fig"><div class="l">${esc(r.brand)}</div><div class="v num">${fmt(r.gmv)}</div><div class="n">${pct(gs[i])} of combined GMV</div></div>`).join('')}
+  </div>
+  <div class="ctl"><span></span><button type="button" id="gmv-copy">Copy data for Excel</button></div></div>
+  ${gmvSlide1(c)}${gmvSlide2(d.recs)}`;
+  $('#gmv-copy').onclick=e=>copyRows(e.currentTarget,gmvRows());
+}
+function gmvRows(){
+  const L=[['Scope','Split','Metric','GMV','Share %']];
+  for(const e of[gmvData.c,...gmvData.recs]){
+    L.push([e.brand,'Total','GMV',e.gmv.toFixed(2),'100.0']);
+    for(const sp of SPLITS){const r=check(e,sp);
+      sp.parts.forEach((p,i)=>L.push([e.brand,sp.title,p.label,r.parts[i].toFixed(2),r.sh[i].toFixed(1)]));
+      L.push([e.brand,sp.title,'Checkpoint total',r.sum.toFixed(2),r.shSum.toFixed(1)+(r.ok?' OK':' FAIL')]);}
+  }
+  return L;
+}
+
+/* ---------- Top products (Product Performance) ---------- */
+const PCOL={name:'Product info',shop:'Shop',country:'Country',gmv:'Seller GMV',live:'LIVE-attributed GMV',video:'Video-attributed GMV',card:'Product card-attributed GMV',items:'Items sold'};
+const st={data:null,country:'Thailand',by:'gmv'};
+
+function parseProducts(wb){
+  const s=sheetRows(wb,isProducts);
+  if(!s)throw new Error('This file has no Product Performance header row (Product info, Shop, Country, Seller GMV, …). Is it the Product Performance export?');
+  const idx=colIdx(s.head,PCOL,s.name);
+  const prods=[];
+  for(const r of s.rows.slice(s.h+1)){
+    if(!r||!r[idx.name])continue;
+    const country=String(r[idx.country]||'').trim(),shop=String(r[idx.shop]||'').trim();
+    if(!/armani/i.test(shop))continue;
+    const c=COUNTRIES.find(t=>t.country.toLowerCase()===country.toLowerCase());if(!c)continue;
+    const p={country:c.country,shop,name:String(r[idx.name]).trim()};
+    ['gmv','live','video','card','items'].forEach(k=>p[k]=toNum(r[idx[k]]));
+    prods.push(p);
+  }
+  if(!prods.length)throw new Error(`No Armani Thailand or Indonesia products found in sheet "${s.name}".`);
+  return{sheet:s.name,meta:s.meta,prods};
+}
+function splitName(n){
+  const tags=[];let m;
+  while((m=n.match(/^\s*\[([^\]]{1,40})\]\s*/))){tags.push(m[1]);n=n.slice(m[0].length)}
+  return{tags,name:n||tags.pop()||''};
+}
+function countryStats(country){
+  const all=st.data.prods.filter(p=>p.country===country);
+  const pool=all;
+  const sum=(a,k)=>a.reduce((x,p)=>x+p[k],0);
+  const top=pool.filter(p=>!/not\s*for\s*sale/i.test(p.name)).sort((a,b)=>b[st.by]-a[st.by]||b.gmv-a.gmv).slice(0,10);
+  return{all,pool,top,gmv:sum(pool,'gmv'),items:sum(pool,'items'),
+         topGmv:sum(top,'gmv'),topItems:sum(top,'items'),mix:CH.map(c=>sum(top,c.key))};
+}
+function renderTop(fname){
+  const d=st.data;
+  setMeta('#v-top',fname,d.meta);
+  $('#drop-top strong').textContent='Drop another Product Performance file to refresh';
+  const avail=COUNTRIES.filter(c=>d.prods.some(p=>p.country===c.country));
+  if(!avail.some(c=>c.country===st.country))st.country=avail[0].country;
+  $('#top-out').innerHTML=`
+  <div class="w">
+    <div class="figs" id="cmp"></div>
+    <div class="ctl">
+      <div class="seg-ctl big" role="group" aria-label="Country">${avail.map(c=>`<button type="button" data-country="${c.country}">${c.country}</button>`).join('')}</div>
+      <div class="tools-row">
+        <div class="seg-ctl" role="group" aria-label="Rank by"><button type="button" data-by="gmv">Rank by GMV</button><button type="button" data-by="items">By items sold</button></div>
+      </div>
+    </div>
+    <div id="rank"></div>
+    <div class="ctl"><span class="mute" style="font-size:13px">Copies both countries' top 10 with GMV, items sold and channel split.</span><button type="button" id="top-copy">Copy data for Excel</button></div>
+  </div>`;
+  $$('[data-country]').forEach(b=>b.onclick=()=>{st.country=b.dataset.country;drawTop()});
+  $$('[data-by]').forEach(b=>b.onclick=()=>{st.by=b.dataset.by;drawTop()});
+  $('#top-copy').onclick=e=>copyRows(e.currentTarget,topRows());
+  drawTop();
+}
+function drawTop(){
+  $$('[data-country]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.country===st.country));
+  $$('[data-by]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===st.by));
+  const stats=COUNTRIES.map(c=>({...c,...countryStats(c.country)})).filter(c=>c.all.length);
+  $('#cmp').innerHTML=stats.map(c=>`
+    <div class="fig${c.country===st.country?'':' dim'}"><div class="l">${esc(c.country)}: GMV</div><div class="v num">${fmt(c.gmv)}</div>
+    <div class="n">Top 10: <b class="num">${fmt(c.topGmv)}</b> GMV (${pct(c.gmv?c.topGmv/c.gmv*100:0)})</div><div class="n">From ${c.pool.length} products in total</div></div>
+    <div class="fig${c.country===st.country?'':' dim'}"><div class="l">${esc(c.country)}: items sold</div><div class="v num">${fmt0(c.items)}</div>
+    <div class="n">Top 10: <b class="num">${fmt0(c.topItems)}</b> items (${pct(c.items?c.topItems/c.items*100:0)})</div><div class="n">Other products: ${fmt0(c.items-c.topItems)} items</div></div>`).join('');
+  const s=stats.find(c=>c.country===st.country);
+  const max=Math.max(...s.top.map(p=>p[st.by]),1);
+  const mixSh=shares(s.mix);
+  const metricLbl=st.by==='gmv'?'GMV':'items sold';
+  $('#rank').innerHTML=`
+    <div class="rank-head"><h2>Top 10 in ${esc(s.country)} by ${metricLbl}</h2>
+      <span class="mute num">${fmt(s.topGmv)} GMV · ${fmt0(s.topItems)} items</span></div>
+    ${st.by==='gmv'?legend(CH.map(c=>({...c,label:c.label+' GMV'}))):'<div class="lg"><span>Bar length = items sold</span></div>'}
+    <div class="phead"><span>#</span><span>Product</span><span>GMV</span><span>Items sold</span><span>% GMV</span></div>
+    <ol class="plist">${s.top.map((p,i)=>{
+      const nm=splitName(p.name),w=p[st.by]/max*100,sh=s.gmv?p.gmv/s.gmv*100:0;
+      const segs=st.by==='gmv'
+        ?CH.map(c=>`<i style="flex:${Math.max(p[c.key],0)} 1 0;background:${c.c}" data-t="${esc(nm.name)}|${c.label} GMV|${fmt(p[c.key])} · ${pct(p.gmv?p[c.key]/p.gmv*100:0)} of product GMV"></i>`).join('')
+        :`<i style="flex:1;background:var(--one)" data-t="${esc(nm.name)}|Items sold|${fmt0(p.items)}"></i>`;
+      return`<li class="p">
+        <span class="r">${i+1}</span>
+        <span class="n">${nm.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${esc(nm.name)}</span>
+        <span class="b" style="width:${Math.max(w,1.5)}%">${segs}</span>
+        <span class="g">${fmt(p.gmv)}<small>GMV</small></span>
+        <span class="i num">${fmt0(p.items)}<small>items</small></span>
+        <span class="s">${pct(sh)}</span>
+      </li>`}).join('')}</ol>
+    <div class="ptot"><span class="tl">Top 10 total</span><span class="num">${fmt(s.topGmv)}<small> GMV</small></span><span class="num">${fmt0(s.topItems)}<small> items</small></span><span class="num">${pct(s.gmv?s.topGmv/s.gmv*100:0)}<small> of GMV</small></span></div>
+    <div class="mix"><h3>Where the top 10's GMV came from</h3>
+      <div class="bar">${CH.map((c,i)=>`<div class="seg" style="flex:${Math.max(s.mix[i],0)} 1 0;background:${c.c}" data-t="${esc(s.country)} top 10|${c.label} GMV|${fmt(s.mix[i])} · ${pct(mixSh[i])}">${mixSh[i]>=11?pct(mixSh[i]):''}</div>`).join('')}</div>
+      <div class="lg" style="margin:10px 0 0">${CH.map((c,i)=>`<span><i style="background:${c.c}"></i>${c.label} ${fmt(s.mix[i])} (${pct(mixSh[i])})</span>`).join('')}</div>
+    </div>
+    <p class="foot-note">${s.pool.length} products in ${esc(s.country)}. % GMV is the product's share of the country's total Seller GMV.</p>`;
+}
+function topRows(){
+  const L=[['Country','Rank','Product','Seller GMV','Items sold','% of country GMV','LIVE GMV','Video GMV','Product card GMV']];
+  for(const c of COUNTRIES){const s=countryStats(c.country);if(!s.all.length)continue;
+    s.top.forEach((p,i)=>L.push([c.country,i+1,p.name.replace(/\s+/g,' '),p.gmv.toFixed(2),p.items,(s.gmv?p.gmv/s.gmv*100:0).toFixed(1),p.live.toFixed(2),p.video.toFixed(2),p.card.toFixed(2)]));
+    L.push([c.country,'Top 10 total','',s.topGmv.toFixed(2),s.topItems,(s.gmv?s.topGmv/s.gmv*100:0).toFixed(1),s.mix[0].toFixed(2),s.mix[1].toFixed(2),s.mix[2].toFixed(2)]);
+    L.push([c.country,'Total (all products)','',s.gmv.toFixed(2),s.items,'100.0','','','']);
+  }
+  return L;
+}
+
+/* ---------- glue ---------- */
+function setMeta(view,fname,meta){
+  $(view+' .meta').innerHTML=[`<span>File: <b>${esc(fname)}</b></span>`,...meta.map(m=>`<span>${esc(m)}</span>`)].join('');
+  const kind=view==='#v-gmv'?'gmv':'top';
+  const range=(meta.find(m=>/date range/i.test(m))||'').replace(/^date range:\s*/i,'');
+  const s=$('#stat-'+kind);s.textContent='Loaded'+(range?' · '+range:'');s.classList.add('on');
+  $('[data-open='+kind+']').hidden=false;
+  $('[data-nav='+kind+']').classList.add('on');
+}
+async function copyRows(btn,L){
+  const t=btn.textContent;
+  try{await navigator.clipboard.writeText(L.map(l=>l.join('\t')).join('\n'));btn.textContent='Copied: paste into Excel'}
+  catch{btn.textContent='Copy was blocked by the browser'}
+  setTimeout(()=>btn.textContent=t,2500);
+}
+function showErr(view,m){const e=$(view+' .err');e.textContent=m||'';e.style.display=m?'block':'none'}
+
+function loadFile(f,want,errView){
+  const view=errView||{home:'#v-home',gmv:'#v-gmv',top:'#v-top'}[want];
+  showErr(view,'');
+  if(typeof XLSX==='undefined'){showErr(view,'The Excel reader did not load. Check your internet connection and reload.');return}
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      openWorkbook(wb,f.name,want);
+    }catch(x){showErr(view,x.message||String(x))}
+  };
+  rd.readAsArrayBuffer(f);
+}
+function openWorkbook(wb,name,want){
+  let kind=want;
+  if(want==='home'){
+    if(sheetRows(wb,isOverview))kind='gmv';
+    else if(sheetRows(wb,isProducts))kind='top';
+    else throw new Error("This doesn't look like the Overview or the Product Performance export.");
+  }
+  if(kind==='gmv')renderGmv(parseOverview(wb),name);
+  else{st.data=parseProducts(wb);renderTop(name)}
+  const hash=kind==='gmv'?'#gmv-breakdown':'#top-products';
+  if(location.hash!==hash)location.hash=hash;else route();
+}
+function wireDrop(id,want,errView){
+  const dz=$('#'+id),inp=dz.querySelector('input');
+  inp.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0],want,errView);e.target.value=''});
+  ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+  dz.addEventListener('dragleave',e=>{if(dz.contains(e.relatedTarget))dz.classList.add('over')});
+  dz.addEventListener('drop',e=>{e.stopPropagation();if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0],want,errView)});
+}
+wireDrop('card-gmv','gmv','#v-home');wireDrop('card-top','top','#v-home');wireDrop('drop-gmv','gmv');wireDrop('drop-top','top');
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;
+  const v=current();loadFile(f,v==='#v-gmv'?'gmv':v==='#v-top'?'top':'home')});
+
+function current(){const h=location.hash;return h==='#gmv-breakdown'?'#v-gmv':h==='#top-products'?'#v-top':'#v-home'}
+function route(){
+  const v=current();
+  ['#v-home','#v-gmv','#v-top'].forEach(id=>$(id).hidden=id!==v);
+  document.title=v==='#v-gmv'?'GMV breakdown · Armani TH & ID':v==='#v-top'?'Top 10 products · Armani TH & ID':'GMV Reports · Armani TH & ID';
+  const nk=v==='#v-gmv'?'gmv':v==='#v-top'?'top':'home';
+  $$('[data-nav]').forEach(a=>a.dataset.nav===nk?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{
+  const s=e.target.closest&&e.target.closest('[data-t]');
+  if(!s){tip.style.display='none';return}
+  const[a,b,v]=s.dataset.t.split('|');
+  tip.innerHTML=`<b>${a}</b>${b}<br><span class="num">${v}</span>`;
+  tip.style.display='block';
+  tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=(e.clientY+14)+'px';
+});
+
+$('#lib-note span').textContent=typeof XLSX==='undefined'
+  ?'The Excel reader did not load. Check your internet connection and reload.'
+  :'Files are read in your browser and never uploaded. Only the Armani Beauty Thailand and Indonesia rows are used.';
+window.__open=(buf,name,want)=>openWorkbook(XLSX.read(buf,{type:'array'}),name,want||'home');
+}
+</script>
+</body>
+</html>

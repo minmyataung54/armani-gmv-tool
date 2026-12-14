@@ -1,0 +1,6 @@
+# Never commit sales data
+*.xlsx
+*.xls
+*.csv
+.DS_Store
+.vercel
